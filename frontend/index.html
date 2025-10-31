@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memori - 智能笔记应用</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .main-content {
+            display: flex;
+            min-height: 600px;
+        }
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-right: 1px solid #e9ecef;
+        }
+        .content {
+            flex: 1;
+            padding: 20px;
+        }
+        .note-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .note-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .note-item:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        .note-item.active {
+            border-left: 4px solid #4facfe;
+            background: #f0f8ff;
+        }
+        .note-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        .note-preview {
+            color: #6c757d;
+            font-size: 0.9em;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .note-detail {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .note-detail h2 {
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #4facfe;
+            padding-bottom: 10px;
+        }
+        .note-content {
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        .note-meta {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+        .ai-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        .btn {
+            background: #4facfe;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            transition: background 0.3s ease;
+        }
+        .btn:hover {
+            background: #3a8fd4;
+        }
+        .btn-ai {
+            background: #28a745;
+        }
+        .btn-ai:hover {
+            background: #218838;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .btn-tag {
+            background: #6c757d;
+            color: white;
+            padding: 5px 10px;
+            font-size: 0.8em;
+            margin: 2px;
+        }
+        .btn-tag:hover {
+            background: #5a6268;
+        }
+        .btn-tag.active {
+            background: #4facfe;
+        }
+        .ai-response {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+        }
+        .create-note-form {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .form-group textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        .tag-suggestions {
+            background: #f8f9fa;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+            display: none;
+        }
+        .tag-suggestion-item {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 5px 10px;
+            margin: 2px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+        .tag-suggestion-item:hover {
+            background: #4facfe;
+            color: white;
+        }
+        .tag-filter {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Memori 智能笔记</h1>
+            <p>你的AI驱动的个人知识管理助手</p>
+        </div>
+        
+        <div class="main-content">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="create-note-form">
+                    <h3>新建笔记</h3>
+                    <div class="form-group">
+                        <label>标题</label>
+                        <input type="text" id="noteTitle" placeholder="输入笔记标题">
+                    </div>
+                    <div class="form-group">
+                        <label>内容</label>
+                        <textarea id="noteContent" placeholder="输入笔记内容" oninput="suggestTags()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>标签</label>
+                        <input type="text" id="noteTags" placeholder="用逗号分隔标签">
+                        <div class="tag-suggestions" id="tagSuggestions">
+                            <small>AI推荐标签：</small>
+                            <div id="suggestedTags"></div>
+                        </div>
+                    </div>
+                    <button class="btn" id="createNoteBtn">创建笔记</button>
+                    
+                    <!-- 🖼️ 图片文字识别部分 -->
+                    <div class="smart-input-section" style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                        <h4>🖼️ 图片文字识别</h4>
+                        
+                        <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 5px; padding: 10px; margin: 10px 0;">
+                            <strong>💡 使用提示：</strong>
+                            <ul style="margin: 5px 0; padding-left: 20px;">
+                                <li>请上传<strong>清晰</strong>的图片（文档、截图、书籍页面等）</li>
+                                <li>避免过于"艺术"或"抽象"的字体和背景</li>
+                                <li>确保文字区域<strong>光线充足</strong>、<strong>对比明显</strong></li>
+                                <li>不支持手写文字和过于花哨的艺术字</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>选择图片</label>
+                            <input type="file" id="imageUpload" accept="image/*" style="margin: 5px 0;">
+                            <small style="color: #6c757d;">支持 JPG、PNG 格式，建议文字清晰可见</small>
+                        </div>
+                        
+                        <button class="btn" onclick="extractTextFromImage()" style="background: #17a2b8;">
+                            🪄 识别图片文字
+                        </button>
+                        
+                        <div id="ocrResult" style="margin-top: 15px; display: none;">
+                            <div class="form-group">
+                                <label>识别结果</label>
+                                <textarea id="ocrText" style="height: 100px; width: 100%;" placeholder="识别结果将显示在这里..."></textarea>
+                                <button class="btn" onclick="useOcrText()" style="background: #28a745; margin-top: 5px;">
+                                    ✅ 使用此文字创建笔记
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 🖼️ OCR部分结束 -->
+                </div>
+                
+                <!-- 标签筛选区域 -->
+                <div class="tag-filter">
+                    <h4>📂 按标签筛选</h4>
+                    <div class="tag-list" id="tagList">
+                        <!-- 动态生成标签列表 -->
+                    </div>
+                    <button class="btn" onclick="showAllNotes()" style="background: #6c757d;">显示全部笔记</button>
+                </div>
+                
+                <h3>我的笔记</h3>
+                <div class="note-list" id="noteList">
+                    <!-- 笔记列表会在这里动态加载 -->
+                </div>
+            </div>
+            
+            <!-- 主内容区 -->
+            <div class="content">
+                <div id="noteDetail" style="display: none;">
+                    <div class="note-detail">
+                        <h2 id="detailTitle">笔记标题</h2>
+                        <div class="note-meta">
+                            <span id="detailMeta">创建时间 | 标签</span>
+                        </div>
+                        <div class="note-content" id="detailContent">
+                            笔记内容...
+                        </div>
+                        
+                        <div class="ai-section">
+                            <h4>🤖 AI 功能</h4>
+                            <button class="btn btn-ai" id="generateSummaryBtn">生成摘要</button>
+                            <button class="btn btn-ai" id="askAboutNoteBtn">询问此笔记</button>
+                            
+                            <!-- 删除功能区域 -->
+                            <div style="margin-top: 15px; border-top: 1px solid #ddd; padding-top: 15px;">
+                                <h4>🗑️ 笔记管理</h4>
+                                <button class="btn btn-danger" id="deleteNoteBtn">删除此笔记</button>
+                                <small style="color: #6c757d; display: block; margin-top: 5px;">注意：删除后无法恢复</small>
+                            </div>
+                            
+                            <div class="ai-response" id="aiResponse">
+                                <!-- AI响应会显示在这里 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="welcomeMessage">
+                    <div style="text-align: center; padding: 50px;">
+                        <h2>欢迎使用 Memori！</h2>
+                        <p>请从左侧选择笔记或创建新笔记开始使用</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const API_BASE = 'http://localhost:8000';
+    let currentNoteId = null;
+    let allNotes = []; // 存储所有笔记用于筛选
+    let currentFilterTag = null; // 当前筛选的标签
+    
+    // 页面加载时初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM加载完成');
+        loadNotes();
+        
+        // 绑定按钮事件
+        document.getElementById('createNoteBtn').addEventListener('click', createNote);
+        document.getElementById('generateSummaryBtn').addEventListener('click', generateSummary);
+        document.getElementById('askAboutNoteBtn').addEventListener('click', askAboutNote);
+        document.getElementById('deleteNoteBtn').addEventListener('click', deleteNote);
+        console.log('按钮事件绑定完成');
+    });
+    
+    async function loadNotes() {
+        try {
+            console.log('开始加载笔记...');
+            const response = await fetch(`${API_BASE}/notes/`);
+            allNotes = await response.json();
+            displayNotes(allNotes);
+            updateTagFilter(allNotes);
+        } catch (error) {
+            console.error('加载笔记失败:', error);
+        }
+    }
+    
+    function displayNotes(notes) {
+        const noteList = document.getElementById('noteList');
+        noteList.innerHTML = '';
+        
+        if (notes.length === 0) {
+            noteList.innerHTML = '<div style="text-align: center; color: #6c757d; padding: 20px;">暂无笔记</div>';
+            return;
+        }
+        
+        notes.forEach(note => {
+            const noteElement = document.createElement('div');
+            noteElement.className = 'note-item';
+            noteElement.addEventListener('click', (event) => showNoteDetail(note, event));
+            
+            // 显示标签
+            const tagsHtml = note.tags ? 
+                note.tags.split(',').map(tag => 
+                    `<span style="background: #e9ecef; padding: 2px 6px; border-radius: 3px; font-size: 0.7em; margin-right: 5px;">${tag.trim()}</span>`
+                ).join('') : '';
+            
+            noteElement.innerHTML = `
+                <div class="note-title">${note.title}</div>
+                <div class="note-preview">${note.content.substring(0, 100)}...</div>
+                <div style="margin-top: 8px;">${tagsHtml}</div>
+                <div style="font-size: 0.8em; color: #888; margin-top: 5px;">
+                    ${new Date(note.created_at).toLocaleDateString()}
+                </div>
+            `;
+            
+            noteList.appendChild(noteElement);
+        });
+    }
+    
+    // 更新标签筛选器
+    function updateTagFilter(notes) {
+        const tagList = document.getElementById('tagList');
+        tagList.innerHTML = '';
+        
+        // 收集所有标签
+        const allTags = {};
+        notes.forEach(note => {
+            if (note.tags) {
+                note.tags.split(',').forEach(tag => {
+                    const trimmedTag = tag.trim();
+                    if (trimmedTag) {
+                        allTags[trimmedTag] = (allTags[trimmedTag] || 0) + 1;
+                    }
+                });
+            }
+        });
+        
+        // 生成标签按钮
+        Object.entries(allTags).forEach(([tag, count]) => {
+            const tagButton = document.createElement('button');
+            tagButton.className = 'btn-tag';
+            tagButton.textContent = `${tag} (${count})`;
+            tagButton.onclick = () => filterByTag(tag);
+            tagList.appendChild(tagButton);
+        });
+        
+        if (Object.keys(allTags).length === 0) {
+            tagList.innerHTML = '<small style="color: #6c757d;">暂无标签</small>';
+        }
+    }
+    
+    // 按标签筛选
+    function filterByTag(tag) {
+        currentFilterTag = tag;
+        const filteredNotes = allNotes.filter(note => 
+            note.tags && note.tags.split(',').map(t => t.trim()).includes(tag)
+        );
+        
+        displayNotes(filteredNotes);
+        
+        // 更新按钮状态
+        document.querySelectorAll('.btn-tag').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.textContent.includes(tag)) {
+                btn.classList.add('active');
+            }
+        });
+    }
+    
+    // 显示所有笔记
+    function showAllNotes() {
+        currentFilterTag = null;
+        displayNotes(allNotes);
+        document.querySelectorAll('.btn-tag').forEach(btn => {
+            btn.classList.remove('active');
+        });
+    }
+    
+    // AI自动推荐标签
+    async function suggestTags() {
+        const content = document.getElementById('noteContent').value;
+        if (content.length < 10) {
+            document.getElementById('tagSuggestions').style.display = 'none';
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${API_BASE}/ai/suggest-tags`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ content: content })
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                displaySuggestedTags(data.tags || []);
+            }
+        } catch (error) {
+            console.error('获取标签推荐失败:', error);
+        }
+    }
+    
+    // 显示推荐的标签
+    function displaySuggestedTags(tags) {
+        const suggestedTagsDiv = document.getElementById('suggestedTags');
+        const suggestionsContainer = document.getElementById('tagSuggestions');
+        
+        if (tags.length === 0) {
+            suggestionsContainer.style.display = 'none';
+            return;
+        }
+        
+        suggestedTagsDiv.innerHTML = '';
+        tags.forEach(tag => {
+            const tagElement = document.createElement('span');
+            tagElement.className = 'tag-suggestion-item';
+            tagElement.textContent = tag;
+            tagElement.onclick = () => addSuggestedTag(tag);
+            suggestedTagsDiv.appendChild(tagElement);
+        });
+        
+        suggestionsContainer.style.display = 'block';
+    }
+    
+    // 添加推荐标签到输入框
+    function addSuggestedTag(tag) {
+        const tagsInput = document.getElementById('noteTags');
+        const currentTags = tagsInput.value.split(',').map(t => t.trim()).filter(t => t);
+        
+        if (!currentTags.includes(tag)) {
+            if (tagsInput.value) {
+                tagsInput.value += ', ' + tag;
+            } else {
+                tagsInput.value = tag;
+            }
+        }
+        
+        // 隐藏推荐
+        document.getElementById('tagSuggestions').style.display = 'none';
+    }
+    
+    function showNoteDetail(note, event) {
+        // 隐藏欢迎信息，显示笔记详情
+        document.getElementById('welcomeMessage').style.display = 'none';
+        document.getElementById('noteDetail').style.display = 'block';
+        
+        // 更新笔记详情
+        document.getElementById('detailTitle').textContent = note.title;
+        document.getElementById('detailContent').textContent = note.content;
+        document.getElementById('detailMeta').textContent = 
+            `创建时间: ${new Date(note.created_at).toLocaleString()} | 标签: ${note.tags || '无'}`;
+        
+        // 存储当前笔记ID供AI功能使用
+        currentNoteId = note.id;
+        
+        // 高亮选中的笔记
+        document.querySelectorAll('.note-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        if (event) {
+            event.currentTarget.classList.add('active');
+        }
+    }
+    
+    async function createNote() {
+        const title = document.getElementById('noteTitle').value;
+        const content = document.getElementById('noteContent').value;
+        const tags = document.getElementById('noteTags').value;
+        
+        console.log('创建笔记:', { title, content, tags });
+
+        if (!title || !content) {
+            alert('请填写标题和内容');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${API_BASE}/notes/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    title: title,
+                    content: content,
+                    tags: tags
+                })
+            });
+            
+            console.log('响应状态:', response.status);
+
+            if (response.ok) {
+                // 清空表单
+                document.getElementById('noteTitle').value = '';
+                document.getElementById('noteContent').value = '';
+                document.getElementById('noteTags').value = '';
+                document.getElementById('tagSuggestions').style.display = 'none';
+                
+                // 重新加载笔记列表
+                loadNotes();
+                alert('笔记创建成功！');
+            }
+        } catch (error) {
+            console.error('创建笔记失败:', error);
+            alert('创建笔记失败');
+        }
+    }
+    
+    async function generateSummary() {
+        if (!currentNoteId) return;
+        
+        const responseDiv = document.getElementById('aiResponse');
+        responseDiv.style.display = 'block';
+        responseDiv.innerHTML = '正在生成摘要...';
+        
+        try {
+            const response = await fetch(`${API_BASE}/notes/${currentNoteId}/summary`, {
+                method: 'POST'
+            });
+            const data = await response.json();
+            responseDiv.innerHTML = `<strong>AI摘要:</strong> ${data.summary}`;
+        } catch (error) {
+            console.error('生成摘要失败:', error);
+            responseDiv.innerHTML = '生成摘要失败';
+        }
+    }
+    
+    async function askAboutNote() {
+        const question = prompt('关于此笔记，你想问什么？');
+        if (!question) return;
+        
+        const responseDiv = document.getElementById('aiResponse');
+        responseDiv.style.display = 'block';
+        responseDiv.innerHTML = '正在思考...';
+        
+        try {
+            const response = await fetch(`${API_BASE}/ai/ask?question=${encodeURIComponent(question)}`, {
+                method: 'POST'
+            });
+            const data = await response.json();
+            responseDiv.innerHTML = `<strong>问题:</strong> ${data.question}<br><strong>回答:</strong> ${data.answer}`;
+        } catch (error) {
+            console.error('问答失败:', error);
+            responseDiv.innerHTML = '问答失败';
+        }
+    }
+    
+    // 删除笔记功能
+    async function deleteNote() {
+        if (!currentNoteId) {
+            alert('请先选择要删除的笔记');
+            return;
+        }
+        
+        // 获取当前笔记标题用于确认
+        const noteTitle = document.getElementById('detailTitle').textContent;
+        
+        if (!confirm(`确定要删除笔记《${noteTitle}》吗？\n此操作不可恢复！`)) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${API_BASE}/notes/${currentNoteId}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.ok) {
+                alert('笔记删除成功！');
+                // 重置界面到欢迎状态
+                document.getElementById('welcomeMessage').style.display = 'block';
+                document.getElementById('noteDetail').style.display = 'none';
+                // 清除当前笔记ID
+                currentNoteId = null;
+                // 重新加载笔记列表
+                loadNotes();
+            } else {
+                const errorData = await response.json();
+                alert(`删除失败: ${errorData.detail || '未知错误'}`);
+            }
+        } catch (error) {
+            console.error('删除笔记失败:', error);
+            alert('删除笔记失败，请检查网络连接');
+        }
+    }
+    
+    // 🖼️ 图片文字识别功能
+    async function extractTextFromImage() {
+        const fileInput = document.getElementById('imageUpload');
+        const resultDiv = document.getElementById('ocrResult');
+        const ocrTextarea = document.getElementById('ocrText');
+    
+        if (!fileInput.files[0]) {
+            alert('请先选择图片文件');
+            return;
+        }
+    
+        const file = fileInput.files[0];
+    
+        // 简单的文件类型检查
+        if (!file.type.startsWith('image/')) {
+            alert('请选择图片文件（JPG、PNG等格式）');
+            return;
+        }
+    
+        // 文件大小检查（限制2MB）
+        if (file.size > 2 * 1024 * 1024) {
+            alert('图片文件过大，请选择小于2MB的图片');
+            return;
+        }
+    
+        // 显示加载状态
+        resultDiv.style.display = 'block';
+        ocrTextarea.value = '🔄 正在识别图片文字，请稍候...';
+    
+        try {
+            // 使用FormData进行文件上传
+            const formData = new FormData();
+            formData.append('file', file);
+        
+            const response = await fetch(`${API_BASE}/ocr/extract-text`, {
+                method: 'POST',
+                body: formData  // 注意：不要设置Content-Type，浏览器会自动设置
+            });
+        
+            const data = await response.json();
+        
+            if (data.text) {
+                ocrTextarea.value = data.text;
+            } else if (data.error) {
+                ocrTextarea.value = `❌ ${data.error}`;
+            }
+        
+        } catch (error) {
+            console.error('OCR识别失败:', error);
+            ocrTextarea.value = '❌ 识别失败，请重试或更换图片';
+        }
+    }
+
+    // 使用OCR文字创建笔记
+    function useOcrText() {
+        const ocrText = document.getElementById('ocrText').value;
+        if (ocrText && !ocrText.includes('❌') && !ocrText.includes('🔄')) {
+            document.getElementById('noteContent').value = ocrText;
+            // 自动生成标题（取前20个字符）
+            if (!document.getElementById('noteTitle').value) {
+                const autoTitle = ocrText.substring(0, 20) + (ocrText.length > 20 ? '...' : '');
+                document.getElementById('noteTitle').value = autoTitle;
+            }
+            alert('文字已填充到笔记内容中！现在可以创建笔记了。');
+        } else {
+            alert('请先成功识别图片文字');
+        }
+    }
+</script>
+</body>
+</html>
